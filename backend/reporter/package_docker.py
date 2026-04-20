@@ -30,7 +30,8 @@ def package_lambda():
     backend_dir = reporter_dir.parent
 
     # Create a temporary directory for packaging
-    with tempfile.TemporaryDirectory() as temp_dir:
+    # ignore_cleanup_errors=True avoids permission errors from pip-installed files
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp_dir:
         temp_path = Path(temp_dir)
         package_dir = temp_path / "package"
         package_dir.mkdir()
@@ -66,11 +67,15 @@ def package_lambda():
             f"{temp_path}:/build",
             "-v",
             f"{backend_dir}/database:/database",
+            "-e",
+            f"HOST_UID={os.getuid()}",
+            "-e",
+            f"HOST_GID={os.getgid()}",
             "--entrypoint",
             "/bin/bash",
             "public.ecr.aws/lambda/python:3.12",
             "-c",
-            """cd /build && pip install --target ./package -r requirements.txt && pip install --target ./package --no-deps /database""",
+            """cd /build && pip install --target ./package -r requirements.txt && pip install --target ./package --no-deps /database && chmod -R 755 ./package && chown -R $HOST_UID:$HOST_GID ./package""",
         ]
 
         run_command(docker_cmd)
@@ -118,7 +123,9 @@ def deploy_lambda(zip_path):
         print(f"Successfully updated Lambda function: {function_name}")
         print(f"Function ARN: {response['FunctionArn']}")
     except lambda_client.exceptions.ResourceNotFoundException:
-        print(f"Lambda function {function_name} not found. Please deploy via Terraform first.")
+        print(
+            f"Lambda function {function_name} not found. Please deploy via Terraform first."
+        )
         sys.exit(1)
     except Exception as e:
         print(f"Error deploying Lambda: {e}")
@@ -126,8 +133,12 @@ def deploy_lambda(zip_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Package Reporter Lambda for deployment")
-    parser.add_argument("--deploy", action="store_true", help="Deploy to AWS after packaging")
+    parser = argparse.ArgumentParser(
+        description="Package Reporter Lambda for deployment"
+    )
+    parser.add_argument(
+        "--deploy", action="store_true", help="Deploy to AWS after packaging"
+    )
     args = parser.parse_args()
 
     # Check if Docker is available
