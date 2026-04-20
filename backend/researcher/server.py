@@ -38,9 +38,9 @@ class ResearchRequest(BaseModel):
 
 async def send_incident_notification(error_type: str, error_message: str):
     """Send an incident notification to SQS queue."""
-    sqs_client = boto3.client("sqs", region_name=os.getenv("AWS_REGION", "us-east-1"))
+    sqs_client = boto3.client("sqs", region_name=os.getenv("DEFAULT_AWS_REGION", "us-east-1"))
     QUEUE_URL = (
-        f"https://sqs.{os.getenv('AWS_REGION', 'us-east-1')}.amazonaws.com/{os.getenv('AWS_ACCOUNT_ID')}/alex-incident-queue"
+        f"https://sqs.{os.getenv('DEFAULT_AWS_REGION', 'us-east-1')}.amazonaws.com/{os.getenv('AWS_ACCOUNT_ID')}/alex-incident-queue"
         if os.getenv("INCIDENT_ENABLED", "false").lower() == "true"
         else None
     )

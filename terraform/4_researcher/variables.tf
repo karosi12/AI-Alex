@@ -25,3 +25,10 @@ variable "scheduler_enabled" {
   type        = bool
   default     = false
 }
+
+variable "incident_enabled" {
+  description = "Enable incident handling and notifications"
+  type        = bool
+  default     = false
+  
+}
